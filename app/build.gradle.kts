@@ -13,7 +13,7 @@ android {
         minSdk = 34
         targetSdk = 36
         versionCode = 1
-        versionName = "1.2.0"
+        versionName = "1.2.1"
     }
 
     buildFeatures {
@@ -32,5 +32,6 @@ dependencies {
     compileOnly("de.robv.android.xposed:api:82")
     implementation("com.highcapable.yukihookapi:api:1.2.1")
     ksp("com.highcapable.yukihookapi:ksp-xposed:1.2.1")
+    implementation("androidx.annotation:annotation:1.8.2")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
 }
