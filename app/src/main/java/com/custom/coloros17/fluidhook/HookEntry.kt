@@ -18,6 +18,7 @@ import com.highcapable.yukihookapi.annotation.xposed.InjectYukiHookWithXposed
 import com.highcapable.yukihookapi.hook.factory.configs
 import com.highcapable.yukihookapi.hook.factory.encase
 import com.highcapable.yukihookapi.hook.log.YLog
+import com.highcapable.yukihookapi.hook.param.PackageParam
 import com.highcapable.yukihookapi.hook.type.java.IntType
 import com.highcapable.yukihookapi.hook.xposed.proxy.IYukiHookXposedInit
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -57,23 +58,25 @@ class HookEntry : IYukiHookXposedInit {
         }
     }
 
-    private fun com.highcapable.yukihookapi.hook.param.PackageParam.hookStatusBarClock() {
+    private fun PackageParam.hookStatusBarClock() {
         val clockClasses = listOf(
             "com.oplus.systemui.statusbar.policy.OplusClock",
             "com.android.systemui.statusbar.policy.Clock"
         )
 
         for (className in clockClasses) {
-            className.toClassOrNull()?.apply {
-                method {
-                    name = "updateClock"
-                    emptyParam()
-                }.hook {
-                    after {
-                        val textView = instance as? TextView ?: return@after
-                        val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-                        val compactNet = getStatusBarCompactNetwork(textView.context)
-                        textView.text = "$timeStr · $compactNet"
+            className.toClassOrNull()?.hook {
+                injectMember {
+                    method {
+                        name = "updateClock"
+                        emptyParam()
+                    }.hook {
+                        after {
+                            val textView = instance as? TextView ?: return@after
+                            val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+                            val compactNet = getStatusBarCompactNetwork(textView.context)
+                            textView.text = "$timeStr · $compactNet"
+                        }
                     }
                 }
                 YLog.info("已挂载状态栏时钟 Hook: $className")
@@ -81,7 +84,7 @@ class HookEntry : IYukiHookXposedInit {
         }
     }
 
-    private fun com.highcapable.yukihookapi.hook.param.PackageParam.hookFluidCloudCapsule() {
+    private fun PackageParam.hookFluidCloudCapsule() {
         val fluidClasses = listOf(
             "com.oplus.systemui.statusbar.seeding.OplusSeedingCardView",
             "com.oplus.systemui.livealert.view.LiveAlertCapsuleView",
@@ -89,26 +92,29 @@ class HookEntry : IYukiHookXposedInit {
         )
 
         for (className in fluidClasses) {
-            className.toClassOrNull()?.apply {
-                method {
-                    name = "onFinishInflate"
-                }.hook {
-                    after {
-                        val capsuleView = instance as? View ?: return@after
-                        applyCustomCapsuleStyle(capsuleView)
-                        appendDetailedCarriersToCapsule(capsuleView)
-                    }
-                }
-
-                method {
-                    name = "setVisibility"
-                    param(IntType)
-                }.hook {
-                    after {
-                        val capsuleView = instance as? View ?: return@after
-                        if (capsuleView.visibility == View.VISIBLE) {
+            className.toClassOrNull()?.hook {
+                injectMember {
+                    method {
+                        name = "onFinishInflate"
+                        emptyParam()
+                    }.hook {
+                        after {
+                            val capsuleView = instance as? View ?: return@after
                             applyCustomCapsuleStyle(capsuleView)
                             appendDetailedCarriersToCapsule(capsuleView)
+                        }
+                    }
+
+                    method {
+                        name = "setVisibility"
+                        param(IntType)
+                    }.hook {
+                        after {
+                            val capsuleView = instance as? View ?: return@after
+                            if (capsuleView.visibility == View.VISIBLE) {
+                                applyCustomCapsuleStyle(capsuleView)
+                                appendDetailedCarriersToCapsule(capsuleView)
+                            }
                         }
                     }
                 }
